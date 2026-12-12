@@ -1,0 +1,100 @@
+package com.pos.backend.controller;
+
+import com.pos.backend.entity.Product;
+import com.pos.backend.repository.ProductRepository;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/products")
+@RequiredArgsConstructor
+public class ProductController {
+
+    private final ProductRepository productRepository;
+
+    @GetMapping
+    public List<Product> getAll(@RequestParam(required = false) String q) {
+        if (q != null && !q.isBlank()) {
+            return productRepository.findByNameContainingIgnoreCaseOrBarcodeContainingIgnoreCase(q, q);
+        }
+        return productRepository.findAll();
+    }
+
+    @GetMapping("/low-stock")
+    public List<Product> getLowStock() {
+        return productRepository.findLowStockProducts();
+    }
+
+    @PostMapping
+    public Product create(@RequestBody Product product) {
+        if (product.getSku() == null || product.getSku().isBlank()) {
+            product.setSku("SKU-" + System.currentTimeMillis());
+        }
+        if (product.getSellingPrice() == null) {
+            product.setSellingPrice(BigDecimal.ZERO);
+        }
+        if (product.getPurchasePrice() == null) {
+            product.setPurchasePrice(product.getSellingPrice());
+        }
+        if (product.getStockQuantity() == null) {
+            product.setStockQuantity(0);
+        }
+        if (product.getMinStockLevel() == null) {
+            product.setMinStockLevel(0);
+        }
+        return productRepository.save(product);
+    }
+
+    @RequestMapping(value = "/{id}", method = {RequestMethod.PUT, RequestMethod.PATCH})
+    public ResponseEntity<Product> update(@PathVariable Long id, @RequestBody Product updated) {
+        return productRepository.findById(id)
+            .map(existing -> {
+                if (updated.getSku() != null && !updated.getSku().isBlank()) {
+                    existing.setSku(updated.getSku());
+                }
+                if (updated.getBarcode() != null) {
+                    existing.setBarcode(updated.getBarcode());
+                }
+                if (updated.getName() != null && !updated.getName().isBlank()) {
+                    existing.setName(updated.getName());
+                }
+                if (updated.getDescription() != null) {
+                    existing.setDescription(updated.getDescription());
+                }
+                if (updated.getImageUrl() != null) {
+                    existing.setImageUrl(updated.getImageUrl());
+                }
+                if (updated.getCategory() != null) {
+                    existing.setCategory(updated.getCategory());
+                }
+                if (updated.getPurchasePrice() != null) {
+                    existing.setPurchasePrice(updated.getPurchasePrice());
+                }
+                if (updated.getSellingPrice() != null) {
+                    existing.setSellingPrice(updated.getSellingPrice());
+                }
+                if (updated.getStockQuantity() != null) {
+                    existing.setStockQuantity(updated.getStockQuantity());
+                }
+                if (updated.getMinStockLevel() != null) {
+                    existing.setMinStockLevel(updated.getMinStockLevel());
+                }
+                if (updated.getActive() != null) {
+                    existing.setActive(updated.getActive());
+                }
+                existing.setUpdatedAt(LocalDateTime.now());
+                return ResponseEntity.ok(productRepository.save(existing));
+            })
+            .orElse(ResponseEntity.notFound().build());
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        productRepository.deleteById(id);
+        return ResponseEntity.noContent().build();
+    }
+}

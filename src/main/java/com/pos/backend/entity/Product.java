@@ -1,0 +1,64 @@
+package com.pos.backend.entity;
+
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import jakarta.persistence.*;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import lombok.*;
+
+@Entity
+@Table(name = "products")
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+public class Product {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, unique = true)
+    private String sku;
+
+    @Column(unique = true)
+    private String barcode;
+
+    @Column(nullable = false)
+    private String name;
+
+    private String description;
+
+    @Column(name = "image_url")
+    private String imageUrl;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "category_id")
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
+    private Category category;
+
+    @JsonAlias({"cost", "costPrice"})
+    @Column(name = "purchase_price", nullable = false, precision = 12, scale = 2)
+    private BigDecimal purchasePrice;
+
+    @JsonAlias({"price"})
+    @Column(name = "selling_price", nullable = false, precision = 12, scale = 2)
+    private BigDecimal sellingPrice;
+
+    @JsonAlias({"stock", "quantity"})
+    @Column(name = "stock_quantity", nullable = false)
+    private Integer stockQuantity;
+
+    @JsonAlias({"minStock", "minStockQuantity"})
+    @Column(name = "min_stock_level", nullable = false)
+    private Integer minStockLevel;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean active = true;
+
+    @Column(name = "created_at", nullable = false)
+    @Builder.Default
+    private LocalDateTime createdAt = LocalDateTime.now();
+
+    @Column(name = "updated_at", nullable = false)
+    @Builder.Default
+    private LocalDateTime updatedAt = LocalDateTime.now();
+}
