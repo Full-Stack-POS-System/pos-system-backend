@@ -15,7 +15,8 @@ public record CheckoutRequest(
     @NotEmpty @Valid List<CheckoutItemRequest> items,
     BigDecimal discountAmount,
     BigDecimal taxRate,
-    @NotBlank String paymentMethod // CASH, CARD, QR
+    @NotBlank String paymentMethod, // CASH, CARD, QR
+    String qrCurrency // Optional: USD (default) or KHR (auto-calculated via NBC rate)
 ) {
     public record CheckoutItemRequest(
         @NotNull Long productId,

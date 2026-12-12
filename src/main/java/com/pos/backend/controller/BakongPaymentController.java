@@ -4,6 +4,9 @@ import com.pos.backend.entity.Order;
 import com.pos.backend.repository.OrderRepository;
 import com.pos.backend.service.BakongService;
 import com.pos.backend.service.OrderService;
+import com.pos.backend.service.calculator.NbcExchangeRateService;
+
+import java.math.BigDecimal;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +20,38 @@ public class BakongPaymentController {
     private final BakongService bakongService;
     private final OrderRepository orderRepository;
     private final OrderService orderService;
+    private final NbcExchangeRateService exchangeRateService;
+
+    @GetMapping("/exchange-rate")
+    public NbcExchangeRateService.NbcRateSnapshot getExchangeRate() {
+        return exchangeRateService.getCurrentRate();
+    }
+
+    @PostMapping("/exchange-rate/refresh")
+    public NbcExchangeRateService.NbcRateSnapshot refreshExchangeRate() {
+        return exchangeRateService.refreshDailyRate();
+    }
+
+    @GetMapping("/calculate")
+    public NbcExchangeRateService.CalculationResult calculatePrice(
+        @RequestParam BigDecimal amount,
+        @RequestParam(defaultValue = "USD") String from,
+        @RequestParam(defaultValue = "KHR") String to,
+        @RequestParam(required = false) String rateType
+    ) {
+        return exchangeRateService.calculate(amount, from, to, rateType);
+    }
+
+    @PostMapping("/calculate")
+    public NbcExchangeRateService.CalculationResult calculatePricePost(@RequestBody Map<String, Object> body) {
+        BigDecimal amount = body.get("amount") != null
+            ? new BigDecimal(String.valueOf(body.get("amount")))
+            : BigDecimal.ZERO;
+        String from = body.get("from") != null ? String.valueOf(body.get("from")) : "USD";
+        String to = body.get("to") != null ? String.valueOf(body.get("to")) : "KHR";
+        String rateType = body.get("rateType") != null ? String.valueOf(body.get("rateType")) : null;
+        return exchangeRateService.calculate(amount, from, to, rateType);
+    }
 
     @PostMapping("/status/{orderId}")
     public ResponseEntity<Map<String, Object>> verifyOrderPayment(@PathVariable Long orderId) {

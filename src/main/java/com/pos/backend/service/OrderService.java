@@ -5,6 +5,8 @@ import com.pos.backend.dto.CheckoutResponse;
 import com.pos.backend.dto.OrderResponse;
 import com.pos.backend.entity.*;
 import com.pos.backend.repository.*;
+import com.pos.backend.service.calculator.NbcExchangeRateService;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
@@ -27,6 +29,7 @@ public class OrderService {
     private final EmployeeRepository employeeRepository;
     private final InventoryMovementRepository movementRepository;
     private final BakongService bakongService;
+    private final NbcExchangeRateService exchangeRateService;
 
     @Transactional
     public CheckoutResponse createOrder(CheckoutRequest req) {
@@ -87,17 +90,21 @@ public class OrderService {
         order.setTotalAmount(totalAmount);
 
         if ("QR".equalsIgnoreCase(req.paymentMethod())) {
-            BakongService.KhqrData khqr = bakongService.generateKhqr(orderNumber, totalAmount);
+            String qrCurrency = "KHR".equalsIgnoreCase(req.qrCurrency()) ? "KHR" : "USD";
+            BigDecimal amountKhr = exchangeRateService.calculateKhrForBakong(totalAmount);
+            BigDecimal khqrAmount = "KHR".equals(qrCurrency) ? amountKhr : totalAmount;
+
+            BakongService.KhqrData khqr = bakongService.generateKhqr(orderNumber, totalAmount, qrCurrency, khqrAmount);
             order.setBakongQrPayload(khqr.qrPayload());
             order.setBakongMd5(khqr.md5());
             Order saved = orderRepository.save(order);
-            return toResponse(saved);
+            return toResponse(saved, qrCurrency, amountKhr);
         }
 
         // Immediate completion for CASH or CARD
         Order saved = orderRepository.save(order);
         finalizePaidOrder(saved, null);
-        return toResponse(saved);
+        return toResponse(saved, "USD", exchangeRateService.calculateKhrForBakong(totalAmount));
     }
 
     @Transactional
@@ -221,9 +228,10 @@ public class OrderService {
         }
     }
 
-    private CheckoutResponse toResponse(Order o) {
+    private CheckoutResponse toResponse(Order o, String qrCurrency, BigDecimal amountKhr) {
         String cashierId = o.getCashier() != null ? "staff_" + o.getCashier().getId() : null;
         String cashierName = o.getCashier() != null ? o.getCashier().getFullName() : null;
+        NbcExchangeRateService.NbcRateSnapshot rate = exchangeRateService.getCurrentRate();
 
         return new CheckoutResponse(
             o.getId(),
@@ -235,6 +243,11 @@ public class OrderService {
             o.getDiscountAmount(),
             o.getTaxAmount(),
             o.getTotalAmount(),
+            amountKhr,
+            qrCurrency,
+            rate.sellRate(),
+            rate.buyRate(),
+            rate.sellRate(),
             o.getBakongQrPayload(),
             o.getBakongMd5(),
             cashierId,

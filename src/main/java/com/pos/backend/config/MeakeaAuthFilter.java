@@ -83,6 +83,8 @@ public class MeakeaAuthFilter extends OncePerRequestFilter {
         if (meakeaProperties.enforceAuth()
             && path.startsWith("/api/")
             && !path.startsWith("/api/auth/")
+            && !path.equals("/api/swagger.json")
+            && !path.startsWith("/api/swagger-ui")
             && SecurityContextHolder.getContext().getAuthentication() == null) {
             writeError(response, HttpServletResponse.SC_UNAUTHORIZED, "Authentication required");
             return;

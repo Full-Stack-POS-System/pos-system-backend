@@ -35,7 +35,7 @@ public class SecurityConfig {
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .addFilterBefore(meakeaAuthFilter, UsernamePasswordAuthenticationFilter.class)
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/auth/**", "/error").permitAll()
+                .requestMatchers("/api/auth/**", "/api/swagger.json", "/api/swagger-ui/**", "/api/swagger-ui.html", "/v3/api-docs/**", "/swagger-ui/**", "/error").permitAll()
                 // Only ADMIN can view/manage employees (MANAGER & STAFF are blocked with 403 when authenticated)
                 .requestMatchers("/api/staff/**", "/api/employees/**")
                     .access((authentication, ctx) -> hasAnyRoleIfAuthenticated(authentication.get(), "ROLE_ADMIN"))

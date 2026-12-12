@@ -29,8 +29,18 @@ public class BakongService {
     }
 
     public KhqrData generateKhqr(String orderNumber, BigDecimal amountUsd) {
-        String formattedAmount = amountUsd.setScale(2, RoundingMode.HALF_UP).toPlainString();
-        // EMVCo / KHQR TLV payload builder (tag 00 = Payload Format, 29 = Merchant Account Info, 53 = Currency 840 USD, 54 = Amount, 58 = KH, 59 = Merchant Name, 60 = City, 62 = Bill Number)
+        return generateKhqr(orderNumber, amountUsd, "USD", amountUsd);
+    }
+
+    public KhqrData generateKhqr(String orderNumber, BigDecimal amountUsd, String currency, BigDecimal khqrAmount) {
+        boolean isKhr = "KHR".equalsIgnoreCase(currency);
+        String currencyCode = isKhr ? "116" : "840";
+        BigDecimal effectiveAmount = (khqrAmount != null ? khqrAmount : amountUsd);
+        String formattedAmount = isKhr
+            ? effectiveAmount.setScale(0, RoundingMode.HALF_UP).toPlainString()
+            : effectiveAmount.setScale(2, RoundingMode.HALF_UP).toPlainString();
+
+        // EMVCo / KHQR TLV payload builder (tag 00 = Payload Format, 29 = Merchant Account Info, 53 = Currency 840 USD / 116 KHR, 54 = Amount, 58 = KH, 59 = Merchant Name, 60 = City, 62 = Bill Number)
         String merchantAccount = tlv("00", props.accountId());
         String merchantInfo = tlv("29", merchantAccount);
         String additionalData = tlv("01", orderNumber);
@@ -43,7 +53,7 @@ public class BakongService {
             tlv("01", "12") + // Dynamic QR
             merchantInfo +
             tlv("52", "5999") +
-            tlv("53", "840") + // 840 = USD, 116 = KHR
+            tlv("53", currencyCode) + // 840 = USD, 116 = KHR
             tlv("54", formattedAmount) +
             tlv("58", "KH") +
             tlv("59", truncate(props.merchantName(), 25)) +
