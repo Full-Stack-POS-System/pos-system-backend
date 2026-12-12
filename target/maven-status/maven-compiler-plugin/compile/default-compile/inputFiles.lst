@@ -25,6 +25,8 @@
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/entity/Order.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/entity/OrderItem.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/entity/Product.java
+/home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/i18n/I18nController.java
+/home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/i18n/I18nService.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/repository/CategoryRepository.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/repository/CustomerRepository.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/repository/EmployeeRepository.java

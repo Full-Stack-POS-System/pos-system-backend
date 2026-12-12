@@ -40,6 +40,13 @@ public class Product {
         return category != null ? category.getId() : null;
     }
 
+    @JsonProperty("categoryId")
+    public void setCategoryId(Long categoryId) {
+        if (categoryId != null) {
+            this.category = Category.builder().id(categoryId).build();
+        }
+    }
+
     @JsonAlias({"cost", "costPrice"})
     @Column(name = "purchase_price", nullable = false, precision = 12, scale = 2)
     private BigDecimal purchasePrice;

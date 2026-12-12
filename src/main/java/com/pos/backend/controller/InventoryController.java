@@ -30,17 +30,27 @@ public class InventoryController {
             : movementRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"));
 
         return movements.stream()
-            .map(m -> Map.<String, Object>of(
-                "id", m.getId(),
-                "productId", m.getProduct().getId(),
-                "productName", m.getProduct().getName(),
-                "movementType", m.getMovementType(),
-                "quantityChange", m.getQuantityChange(),
-                "stockAfter", m.getStockAfter(),
-                "referenceCode", m.getReferenceCode() != null ? m.getReferenceCode() : "",
-                "note", m.getNote() != null ? m.getNote() : "",
-                "createdAt", m.getCreatedAt()
-            ))
+            .map(m -> {
+                String rawType = m.getMovementType() != null ? m.getMovementType() : "ADJUSTMENT";
+                String uiType = switch (rawType) {
+                    case "STOCK_IN" -> "IN";
+                    case "STOCK_OUT" -> "OUT";
+                    default -> rawType;
+                };
+                return Map.<String, Object>ofEntries(
+                    Map.entry("id", m.getId()),
+                    Map.entry("productId", String.valueOf(m.getProduct().getId())),
+                    Map.entry("productName", m.getProduct().getName()),
+                    Map.entry("type", uiType),
+                    Map.entry("movementType", rawType),
+                    Map.entry("quantity", m.getQuantityChange()),
+                    Map.entry("quantityChange", m.getQuantityChange()),
+                    Map.entry("stockAfter", m.getStockAfter()),
+                    Map.entry("referenceCode", m.getReferenceCode() != null ? m.getReferenceCode() : ""),
+                    Map.entry("note", m.getNote() != null ? m.getNote() : ""),
+                    Map.entry("createdAt", m.getCreatedAt())
+                );
+            })
             .toList();
     }
 

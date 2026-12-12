@@ -1,6 +1,7 @@
 package com.pos.backend.controller;
 
 import com.pos.backend.entity.Product;
+import com.pos.backend.repository.CategoryRepository;
 import com.pos.backend.repository.ProductRepository;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 public class ProductController {
 
     private final ProductRepository productRepository;
+    private final CategoryRepository categoryRepository;
 
     @GetMapping
     public List<Product> getAll(@RequestParam(required = false) String q) {
@@ -31,6 +33,9 @@ public class ProductController {
 
     @PostMapping
     public Product create(@RequestBody Product product) {
+        if (product.getCategory() != null && product.getCategory().getId() != null) {
+            categoryRepository.findById(product.getCategory().getId()).ifPresent(product::setCategory);
+        }
         if (product.getSku() == null || product.getSku().isBlank()) {
             product.setSku("SKU-" + System.currentTimeMillis());
         }
@@ -68,8 +73,8 @@ public class ProductController {
                 if (updated.getImageUrl() != null) {
                     existing.setImageUrl(updated.getImageUrl());
                 }
-                if (updated.getCategory() != null) {
-                    existing.setCategory(updated.getCategory());
+                if (updated.getCategory() != null && updated.getCategory().getId() != null) {
+                    categoryRepository.findById(updated.getCategory().getId()).ifPresent(existing::setCategory);
                 }
                 if (updated.getPurchasePrice() != null) {
                     existing.setPurchasePrice(updated.getPurchasePrice());
