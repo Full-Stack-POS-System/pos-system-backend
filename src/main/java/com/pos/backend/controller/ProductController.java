@@ -4,6 +4,7 @@ import com.pos.backend.config.ShopContext;
 import com.pos.backend.entity.Product;
 import com.pos.backend.repository.CategoryRepository;
 import com.pos.backend.repository.ProductRepository;
+import com.pos.backend.service.ProductStockAlertService;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -18,6 +19,7 @@ public class ProductController {
 
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
+    private final ProductStockAlertService stockAlertService;
 
     @GetMapping
     public List<Product> getAll(@RequestParam(required = false) String q) {
@@ -92,6 +94,7 @@ public class ProductController {
                 if (updated.getSellingPrice() != null) {
                     existing.setSellingPrice(updated.getSellingPrice());
                 }
+                int oldStock = existing.getStockQuantity() != null ? existing.getStockQuantity() : 0;
                 if (updated.getStockQuantity() != null) {
                     existing.setStockQuantity(updated.getStockQuantity());
                 }
@@ -102,7 +105,11 @@ public class ProductController {
                     existing.setActive(updated.getActive());
                 }
                 existing.setUpdatedAt(LocalDateTime.now());
-                return ResponseEntity.ok(productRepository.save(existing));
+                Product saved = productRepository.save(existing);
+                if (updated.getStockQuantity() != null) {
+                    stockAlertService.checkAndPublishStockAlert(saved, oldStock, saved.getStockQuantity());
+                }
+                return ResponseEntity.ok(saved);
             })
             .orElse(ResponseEntity.notFound().build());
     }

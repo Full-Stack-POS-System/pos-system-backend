@@ -1,5 +1,6 @@
 package com.pos.backend.controller;
 
+import com.pos.backend.service.MinioStorageService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -8,6 +9,7 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.Map;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.http.HttpHeaders;
@@ -20,8 +22,10 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @RestController
 @RequestMapping("/api")
+@RequiredArgsConstructor
 public class UploadController {
 
+    private final MinioStorageService minioStorageService;
     private final Path uploadDir = Paths.get("uploads").toAbsolutePath().normalize();
 
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -33,8 +37,6 @@ public class UploadController {
             return ResponseEntity.badRequest().body(Map.of("error", "File is empty"));
         }
 
-        Files.createDirectories(uploadDir);
-
         String originalName = StringUtils.cleanPath(
             file.getOriginalFilename() != null ? file.getOriginalFilename() : "image.png"
         );
@@ -44,6 +46,23 @@ public class UploadController {
             ext = originalName.substring(dotIdx);
         }
         String filename = UUID.randomUUID() + ext;
+
+        // Upload to MinIO object storage when available
+        String minioUrl = minioStorageService.uploadObject(
+            filename,
+            file.getInputStream(),
+            file.getSize(),
+            file.getContentType()
+        );
+        if (minioUrl != null) {
+            return ResponseEntity.ok(Map.of(
+                "url", minioUrl,
+                "imageUrl", minioUrl,
+                "filename", filename
+            ));
+        }
+
+        Files.createDirectories(uploadDir);
         Path target = uploadDir.resolve(filename).normalize();
         if (!target.startsWith(uploadDir)) {
             return ResponseEntity.badRequest().body(Map.of("error", "Invalid file path"));

@@ -31,6 +31,7 @@ public class OrderService {
     private final InventoryMovementRepository movementRepository;
     private final BakongService bakongService;
     private final NbcExchangeRateService exchangeRateService;
+    private final ProductStockAlertService stockAlertService;
 
     @Transactional
     public CheckoutResponse createOrder(CheckoutRequest req) {
@@ -114,7 +115,7 @@ public class OrderService {
     @Transactional
     public Order finalizePaidOrder(Order order, Map<String, Object> bakongData) {
         if (order.getId() != null) {
-            order = orderRepository.findById(order.getId()).orElse(order);
+            order = orderRepository.findWithItemsById(order.getId()).orElse(order);
         }
         if ("COMPLETED".equals(order.getStatus())) {
             return order; // Idempotent guard
@@ -122,13 +123,15 @@ public class OrderService {
 
         for (OrderItem item : order.getItems()) {
             Product product = item.getProduct();
-            int updatedStock = product.getStockQuantity() - item.getQuantity();
+            int oldStock = product.getStockQuantity() != null ? product.getStockQuantity() : 0;
+            int updatedStock = oldStock - item.getQuantity();
             if (updatedStock < 0) {
                 throw new IllegalStateException("Stock went negative for " + product.getName());
             }
             product.setStockQuantity(updatedStock);
             product.setUpdatedAt(LocalDateTime.now());
-            productRepository.save(product);
+            Product savedProduct = productRepository.save(product);
+            stockAlertService.checkAndPublishStockAlert(savedProduct, oldStock, updatedStock);
 
             movementRepository.save(InventoryMovement.builder()
                 .shopId(order.getShopId())

@@ -4,20 +4,26 @@ import com.pos.backend.entity.Category;
 import com.pos.backend.entity.Product;
 import com.pos.backend.repository.CategoryRepository;
 import com.pos.backend.repository.ProductRepository;
+import com.pos.backend.service.MinioStorageService;
+import java.io.InputStream;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class seedProducts implements CommandLineRunner {
 
     private final CategoryRepository categoryRepository;
     private final ProductRepository productRepository;
+    private final MinioStorageService minioStorageService;
 
     @Override
     @Transactional
@@ -47,23 +53,50 @@ public class seedProducts implements CommandLineRunner {
         );
 
         for (SeedItem item : items) {
-            productRepository.findByShopIdAndSku(1L, item.sku()).orElseGet(() ->
-                productRepository.save(Product.builder()
-                    .shopId(1L)
-                    .sku(item.sku())
-                    .barcode(item.barcode())
-                    .name(item.name())
-                    .description(item.description())
-                    .category(item.category())
-                    .purchasePrice(new BigDecimal(item.cost()))
-                    .sellingPrice(new BigDecimal(item.price()))
-                    .stockQuantity(item.stock())
-                    .minStockLevel(item.minStock())
-                    .active(true)
-                    .createdAt(LocalDateTime.now())
-                    .updatedAt(LocalDateTime.now())
-                    .build())
-            );
+            String imageUrl = uploadSeedImageToMinio(item.sku().toLowerCase() + ".jpg");
+            productRepository.findByShopIdAndSku(1L, item.sku())
+                .ifPresentOrElse(
+                    existing -> {
+                        if (existing.getImageUrl() == null || existing.getImageUrl().isBlank()
+                            || (imageUrl.startsWith("/storage/") && existing.getImageUrl().startsWith("/products/"))) {
+                            existing.setImageUrl(imageUrl);
+                            existing.setUpdatedAt(LocalDateTime.now());
+                            productRepository.save(existing);
+                        }
+                    },
+                    () -> productRepository.save(Product.builder()
+                        .shopId(1L)
+                        .sku(item.sku())
+                        .barcode(item.barcode())
+                        .name(item.name())
+                        .description(item.description())
+                        .imageUrl(imageUrl)
+                        .category(item.category())
+                        .purchasePrice(new BigDecimal(item.cost()))
+                        .sellingPrice(new BigDecimal(item.price()))
+                        .stockQuantity(item.stock())
+                        .minStockLevel(item.minStock())
+                        .active(true)
+                        .createdAt(LocalDateTime.now())
+                        .updatedAt(LocalDateTime.now())
+                        .build())
+                );
+        }
+    }
+
+    private String uploadSeedImageToMinio(String filename) {
+        String fallbackUrl = "/products/" + filename;
+        ClassPathResource resource = new ClassPathResource("seed/products/" + filename);
+        if (!resource.exists()) {
+            return fallbackUrl;
+        }
+        try (InputStream is = resource.getInputStream()) {
+            long size = resource.contentLength();
+            String minioUrl = minioStorageService.uploadObject(filename, is, size, "image/jpeg");
+            return minioUrl != null ? minioUrl : fallbackUrl;
+        } catch (Exception ex) {
+            log.warn("Could not seed image {} to MinIO, using frontend public fallback: {}", filename, ex.getMessage());
+            return fallbackUrl;
         }
     }
 

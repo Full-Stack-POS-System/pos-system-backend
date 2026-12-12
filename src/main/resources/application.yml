@@ -23,6 +23,24 @@ spring:
     multipart:
       max-file-size: 10MB
       max-request-size: 10MB
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        max.block.ms: 1500
+        request.timeout.ms: 1500
+        delivery.timeout.ms: 2000
+    consumer:
+      group-id: pos-product-stock-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: com.pos.backend.*
+    listener:
+      auto-startup: ${KAFKA_ENABLED:true}
 
 app:
   cors:
@@ -42,6 +60,14 @@ springdoc:
     path: /api/swagger.json
   swagger-ui:
     path: /api/swagger-ui.html
+
+minio:
+  enabled: ${MINIO_ENABLED:true}
+  endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+  access-key: ${MINIO_ACCESS_KEY:minioadmin}
+  secret-key: ${MINIO_SECRET_KEY:minioadmin123}
+  bucket: ${MINIO_BUCKET:pos-images}
+  public-url: ${MINIO_PUBLIC_URL:/storage}
 
 bakong:
   base-url: ${BAKONG_BASE_URL:https://api-bakong.nbc.gov.kh}

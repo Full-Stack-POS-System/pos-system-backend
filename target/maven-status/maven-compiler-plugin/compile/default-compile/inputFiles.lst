@@ -1,7 +1,9 @@
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/PosBackendApplication.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/config/BakongProperties.java
+/home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/config/KafkaTopicConfig.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/config/MeakeaAuthFilter.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/config/MeakeaProperties.java
+/home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/config/MinioProperties.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/config/OpenApiConfig.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/config/PasswordConfig.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/config/SecurityConfig.java
@@ -13,6 +15,7 @@
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/controller/CategoryController.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/controller/CustomerController.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/controller/InventoryController.java
+/home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/controller/NotificationController.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/controller/OrderController.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/controller/ProductController.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/controller/StaffController.java
@@ -20,6 +23,7 @@
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/dto/CheckoutRequest.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/dto/CheckoutResponse.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/dto/OrderResponse.java
+/home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/dto/ProductStockAlertEvent.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/entity/Category.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/entity/Customer.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/entity/Employee.java
@@ -40,6 +44,8 @@
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/service/BakongService.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/service/JwtService.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/service/MeakeaAuthService.java
+/home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/service/MinioStorageService.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/service/OrderService.java
+/home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/service/ProductStockAlertService.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/service/RbacService.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/service/calculator/NbcExchangeRateService.java

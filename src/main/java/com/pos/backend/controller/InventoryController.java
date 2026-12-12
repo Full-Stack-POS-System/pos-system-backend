@@ -6,6 +6,7 @@ import com.pos.backend.entity.InventoryMovement;
 import com.pos.backend.entity.Product;
 import com.pos.backend.repository.InventoryMovementRepository;
 import com.pos.backend.repository.ProductRepository;
+import com.pos.backend.service.ProductStockAlertService;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -21,6 +22,7 @@ public class InventoryController {
 
     private final ProductRepository productRepository;
     private final InventoryMovementRepository movementRepository;
+    private final ProductStockAlertService stockAlertService;
 
     @GetMapping({"/inventory/movements", "/stock-movements"})
     @Transactional(readOnly = true)
@@ -82,6 +84,7 @@ public class InventoryController {
         product.setStockQuantity(newStock);
         product.setUpdatedAt(LocalDateTime.now());
         Product saved = productRepository.save(product);
+        stockAlertService.checkAndPublishStockAlert(saved, oldStock, newStock);
 
         movementRepository.save(InventoryMovement.builder()
             .shopId(shopId)

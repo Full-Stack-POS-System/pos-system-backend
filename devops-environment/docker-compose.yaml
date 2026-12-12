@@ -20,6 +20,49 @@ services:
     networks:
       - pos_network
 
+  minio:
+    image: minio/minio:latest
+    container_name: pos-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin123}
+      TZ: ${TZ:-Asia/Phnom_Penh}
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:9000/minio/health/live"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - pos_network
+
+  kafka:
+    image: apache/kafka:3.8.0
+    container_name: pos-kafka
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_HEAP_OPTS: ${KAFKA_HEAP_OPTS:--Xmx256M -Xms128M}
+      TZ: ${TZ:-Asia/Phnom_Penh}
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    networks:
+      - pos_network
+
   backend:
     image: ${GHCR_REGISTRY:-ghcr.io}/${GHCR_OWNER:-sintheng}/${BACKEND_IMAGE_NAME:-pos-system-backend}:${IMAGE_TAG:-latest}
     container_name: pos-backend
@@ -28,6 +71,10 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      minio:
+        condition: service_healthy
+      kafka:
+        condition: service_started
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-pos_db}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-sintheng}
@@ -45,6 +92,14 @@ services:
       MEAKEA_TENANT_APP_KEY: ${MEAKEA_TENANT_APP_KEY:-}
       MEAKEA_JWKS_URL: ${MEAKEA_JWKS_URL:-https://sit-meakea.site/.well-known/jwks.json}
       MEAKEA_ENFORCE_AUTH: ${MEAKEA_ENFORCE_AUTH:-false}
+      MINIO_ENABLED: ${MINIO_ENABLED:-true}
+      MINIO_ENDPOINT: ${MINIO_ENDPOINT:-http://minio:9000}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin123}
+      MINIO_BUCKET: ${MINIO_BUCKET:-pos-images}
+      MINIO_PUBLIC_URL: ${MINIO_PUBLIC_URL:-/storage}
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}
+      KAFKA_ENABLED: ${KAFKA_ENABLED:-true}
       TZ: ${TZ:-Asia/Phnom_Penh}
     volumes:
       - backend_uploads:/app/uploads
@@ -114,3 +169,5 @@ networks:
 volumes:
   postgres_data:
   backend_uploads:
+  minio_data:
+  kafka_data:

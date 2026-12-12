@@ -8,11 +8,14 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
+@Slf4j
 @Service
 public class BakongService {
 
@@ -21,10 +24,15 @@ public class BakongService {
 
     public BakongService(BakongProperties props) {
         this.props = props;
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(5000);
+        factory.setReadTimeout(5000);
         this.restClient = RestClient.builder()
+            .requestFactory(factory)
             .baseUrl(props.baseUrl())
             .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + props.token())
             .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            .defaultHeader(HttpHeaders.USER_AGENT, "ModernPOS/1.0")
             .build();
     }
 
@@ -71,11 +79,20 @@ public class BakongService {
 
     @SuppressWarnings("unchecked")
     public Map<String, Object> checkTransactionByMd5(String md5Hash) {
-        return restClient.post()
-            .uri("/v1/check_transaction_by_md5")
-            .body(Map.of("md5", md5Hash))
-            .retrieve()
-            .body(Map.class);
+        try {
+            Map<String, Object> res = restClient.post()
+                .uri("/v1/check_transaction_by_md5")
+                .body(Map.of("md5", md5Hash))
+                .retrieve()
+                .body(Map.class);
+            return res != null ? res : Map.of("responseCode", 1, "responseMessage", "Empty Bakong response");
+        } catch (Exception ex) {
+            log.warn("Bakong check_transaction_by_md5 failed for md5 {}: {}", md5Hash, ex.getMessage());
+            return Map.of(
+                "responseCode", 1,
+                "responseMessage", ex.getMessage() != null ? ex.getMessage() : "Bakong API unreachable"
+            );
+        }
     }
 
     private String tlv(String tag, String value) {
