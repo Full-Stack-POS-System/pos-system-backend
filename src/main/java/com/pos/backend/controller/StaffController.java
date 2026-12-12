@@ -2,11 +2,17 @@ package com.pos.backend.controller;
 
 import com.pos.backend.entity.Employee;
 import com.pos.backend.repository.EmployeeRepository;
+import com.pos.backend.service.RbacService;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api")
@@ -14,6 +20,8 @@ import org.springframework.web.bind.annotation.*;
 public class StaffController {
 
     private final EmployeeRepository employeeRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final RbacService rbacService;
 
     @GetMapping({"/staff", "/employees"})
     public List<Employee> getAll() {
@@ -21,34 +29,66 @@ public class StaffController {
     }
 
     @PostMapping({"/staff", "/employees"})
-    public Employee create(@RequestBody Employee employee) {
-        if (employee.getPasswordHash() == null || employee.getPasswordHash().isBlank()) {
-            employee.setPasswordHash("n/a");
+    public Employee create(@RequestBody Map<String, Object> body) {
+        String name = firstNonBlank(str(body.get("name")), str(body.get("fullName")));
+        if (name == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Name is required");
         }
-        if (employee.getEmail() == null || employee.getEmail().isBlank()) {
-            employee.setEmail("staff-" + System.currentTimeMillis() + "@pos.local");
+        String email = str(body.get("email"));
+        if (email == null) {
+            email = "staff-" + System.currentTimeMillis() + "@pos.local";
         }
-        if (employee.getRole() == null || employee.getRole().isBlank()) {
-            employee.setRole("CASHIER");
+        if (employeeRepository.findByEmailIgnoreCase(email).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already exists");
         }
+
+        String rawPassword = str(body.get("password"));
+        String passwordHash = rawPassword != null
+            ? passwordEncoder.encode(rawPassword)
+            : passwordEncoder.encode("password");
+
+        String role = rbacService.normalizeRole(str(body.get("role")));
+        Boolean active = body.get("active") instanceof Boolean b ? b : Boolean.TRUE;
+
+        Employee employee = Employee.builder()
+            .fullName(name)
+            .email(email)
+            .phone(str(body.get("phone")))
+            .passwordHash(passwordHash)
+            .role(role)
+            .active(active)
+            .hiredAt(LocalDateTime.now())
+            .createdAt(LocalDateTime.now())
+            .build();
+
         return employeeRepository.save(employee);
     }
 
-    @PutMapping({"/staff/{id}", "/employees/{id}"})
-    public ResponseEntity<Employee> update(@PathVariable Long id, @RequestBody Employee updated) {
+    @RequestMapping(value = {"/staff/{id}", "/employees/{id}"}, method = {RequestMethod.PUT, RequestMethod.PATCH})
+    public ResponseEntity<Employee> update(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return employeeRepository.findById(id)
             .map(existing -> {
-                if (updated.getFullName() != null && !updated.getFullName().isBlank()) {
-                    existing.setFullName(updated.getFullName());
+                String name = firstNonBlank(str(body.get("name")), str(body.get("fullName")));
+                if (name != null) {
+                    existing.setFullName(name);
                 }
-                if (updated.getEmail() != null && !updated.getEmail().isBlank()) {
-                    existing.setEmail(updated.getEmail());
+                String email = str(body.get("email"));
+                if (email != null) {
+                    existing.setEmail(email);
                 }
-                if (updated.getRole() != null && !updated.getRole().isBlank()) {
-                    existing.setRole(updated.getRole());
+                if (body.containsKey("phone")) {
+                    existing.setPhone(str(body.get("phone")));
                 }
-                if (updated.getActive() != null) {
-                    existing.setActive(updated.getActive());
+                String role = str(body.get("role"));
+                if (role != null) {
+                    existing.setRole(rbacService.normalizeRole(role));
+                }
+                if (body.get("active") instanceof Boolean b) {
+                    existing.setActive(b);
+                }
+                String rawPassword = str(body.get("password"));
+                if (rawPassword != null && rawPassword.length() >= 4) {
+                    existing.setPasswordHash(passwordEncoder.encode(rawPassword));
                 }
                 return ResponseEntity.ok(employeeRepository.save(existing));
             })
@@ -59,5 +99,15 @@ public class StaffController {
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         employeeRepository.deleteById(id);
         return ResponseEntity.noContent().build();
+    }
+
+    private String str(Object val) {
+        if (val == null) return null;
+        String s = String.valueOf(val).trim();
+        return s.isEmpty() ? null : s;
+    }
+
+    private String firstNonBlank(String a, String b) {
+        return a != null ? a : b;
     }
 }

@@ -162,6 +162,23 @@ public class OrderService {
             .map(this::toOrderResponse);
     }
 
+    @Transactional
+    public Optional<OrderResponse> updateOrderStatus(Long id, String targetStatus) {
+        if (targetStatus == null || targetStatus.isBlank()) {
+            return Optional.empty();
+        }
+        String normalized = targetStatus.trim().toUpperCase();
+        return orderRepository.findWithItemsById(id).map(order -> {
+            order.setStatus(normalized);
+            if ("REFUNDED".equals(normalized)) {
+                order.setPaymentStatus("REFUNDED");
+            } else if ("CANCELLED".equals(normalized) && !"PAID".equals(order.getPaymentStatus())) {
+                order.setPaymentStatus("UNPAID");
+            }
+            return toOrderResponse(orderRepository.save(order));
+        });
+    }
+
     private OrderResponse toOrderResponse(Order o) {
         List<OrderResponse.OrderItemResponse> itemResponses = o.getItems().stream()
             .map(item -> new OrderResponse.OrderItemResponse(

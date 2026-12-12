@@ -1,0 +1,100 @@
+{
+  "version": "1.0.0",
+  "description": "Fixed RBAC capabilities for Modern POS (Meakea Business Collab)",
+  "roles": {
+    "ADMIN": {
+      "label": "Admin",
+      "grantAll": true,
+      "routes": [
+        "/dashboard",
+        "/pos",
+        "/products",
+        "/categories",
+        "/inventory",
+        "/orders",
+        "/suppliers",
+        "/purchases",
+        "/employees",
+        "/reports",
+        "/settings",
+        "/profile"
+      ],
+      "capabilities": {
+        "dashboard": ["view"],
+        "pos": ["view", "sale", "checkout"],
+        "products": ["view", "create", "update", "delete"],
+        "categories": ["view", "create", "update", "delete"],
+        "inventory": ["view", "adjust"],
+        "orders": ["view", "create", "cancel", "refund", "print"],
+        "suppliers": ["view", "create", "update", "delete"],
+        "purchases": ["view", "create", "update", "delete"],
+        "employees": ["view", "create", "update", "delete"],
+        "reports": ["view", "export"],
+        "settings": ["view", "update"],
+        "shifts": ["view", "open", "close"],
+        "payments": ["bakong"],
+        "uploads": ["create", "view"]
+      }
+    },
+    "MANAGER": {
+      "label": "Manager",
+      "grantAll": false,
+      "denied": ["employees:view", "employees:create", "employees:update", "employees:delete"],
+      "routes": [
+        "/dashboard",
+        "/pos",
+        "/products",
+        "/categories",
+        "/inventory",
+        "/orders",
+        "/suppliers",
+        "/purchases",
+        "/reports",
+        "/settings",
+        "/profile"
+      ],
+      "capabilities": {
+        "dashboard": ["view"],
+        "pos": ["view", "sale", "checkout"],
+        "products": ["view", "create", "update", "delete"],
+        "categories": ["view", "create", "update", "delete"],
+        "inventory": ["view", "adjust"],
+        "orders": ["view", "create", "cancel", "refund", "print"],
+        "suppliers": ["view", "create", "update", "delete"],
+        "purchases": ["view", "create", "update", "delete"],
+        "employees": [],
+        "reports": ["view", "export"],
+        "settings": ["view", "update"],
+        "shifts": ["view", "open", "close"],
+        "payments": ["bakong"],
+        "uploads": ["create", "view"]
+      }
+    },
+    "STAFF": {
+      "label": "Staff",
+      "grantAll": false,
+      "aliases": ["CASHIER"],
+      "routes": [
+        "/pos",
+        "/orders",
+        "/profile"
+      ],
+      "capabilities": {
+        "dashboard": [],
+        "pos": ["view", "sale", "checkout"],
+        "products": ["view"],
+        "categories": ["view"],
+        "inventory": [],
+        "orders": ["view", "create", "print"],
+        "suppliers": [],
+        "purchases": [],
+        "employees": [],
+        "reports": [],
+        "settings": [],
+        "shifts": ["view", "open", "close"],
+        "payments": ["bakong"],
+        "uploads": []
+      }
+    }
+  }
+}

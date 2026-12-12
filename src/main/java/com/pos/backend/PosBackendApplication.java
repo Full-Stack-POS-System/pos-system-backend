@@ -1,12 +1,13 @@
 package com.pos.backend;
 
 import com.pos.backend.config.BakongProperties;
+import com.pos.backend.config.MeakeaProperties;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 
 @SpringBootApplication
-@EnableConfigurationProperties(BakongProperties.class)
+@EnableConfigurationProperties({BakongProperties.class, MeakeaProperties.class})
 public class PosBackendApplication {
     public static void main(String[] args) {
         SpringApplication.run(PosBackendApplication.class, args);

@@ -40,6 +40,11 @@ services:
       BAKONG_ACCOUNT_ID: ${BAKONG_ACCOUNT_ID}
       BAKONG_MERCHANT_NAME: ${BAKONG_MERCHANT_NAME:-Modern POS Store}
       BAKONG_MERCHANT_CITY: ${BAKONG_MERCHANT_CITY:-Phnom Penh}
+      MEAKEA_GATEWAY_URL: ${MEAKEA_GATEWAY_URL:-https://sit-meakea.site}
+      MEAKEA_APP_ID: ${MEAKEA_APP_ID:-pos-system}
+      MEAKEA_TENANT_APP_KEY: ${MEAKEA_TENANT_APP_KEY:-}
+      MEAKEA_JWKS_URL: ${MEAKEA_JWKS_URL:-https://sit-meakea.site/.well-known/jwks.json}
+      MEAKEA_ENFORCE_AUTH: ${MEAKEA_ENFORCE_AUTH:-false}
       TZ: ${TZ:-Asia/Phnom_Penh}
     volumes:
       - backend_uploads:/app/uploads
