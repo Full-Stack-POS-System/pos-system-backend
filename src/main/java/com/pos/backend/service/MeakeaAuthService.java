@@ -1,9 +1,12 @@
 package com.pos.backend.service;
 
 import com.pos.backend.config.MeakeaProperties;
+import com.pos.backend.config.products.seedProducts;
 import com.pos.backend.entity.Employee;
 import com.pos.backend.entity.Shop;
+import com.pos.backend.repository.CategoryRepository;
 import com.pos.backend.repository.EmployeeRepository;
+import com.pos.backend.repository.ProductRepository;
 import com.pos.backend.repository.ShopRepository;
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -24,6 +27,9 @@ public class MeakeaAuthService {
 
     private final EmployeeRepository employeeRepository;
     private final ShopRepository shopRepository;
+    private final ProductRepository productRepository;
+    private final CategoryRepository categoryRepository;
+    private final seedProducts productSeeder;
     private final PasswordEncoder passwordEncoder;
     private final MeakeaProperties meakeaProperties;
     private final RestTemplate restTemplate = new RestTemplate();
@@ -61,8 +67,9 @@ public class MeakeaAuthService {
             }
             if (existing.getMeakeaUserId() == null || existing.getMeakeaUserId().isBlank()) {
                 existing.setMeakeaUserId(meakeaUserId);
-                return employeeRepository.save(existing);
+                existing = employeeRepository.save(existing);
             }
+            seedShopIfEmpty(existing.getShopId());
             return existing;
         }
 
@@ -93,7 +100,17 @@ public class MeakeaAuthService {
             .createdAt(LocalDateTime.now())
             .build();
 
-        return employeeRepository.save(created);
+        Employee saved = employeeRepository.save(created);
+        seedShopIfEmpty(shop.getId());
+        return saved;
+    }
+
+    private void seedShopIfEmpty(Long shopId) {
+        if (shopId != null
+            && productRepository.findByShopId(shopId).isEmpty()
+            && categoryRepository.findByShopIdOrderByIdAsc(shopId).isEmpty()) {
+            productSeeder.seedForShop(shopId);
+        }
     }
 
     /**

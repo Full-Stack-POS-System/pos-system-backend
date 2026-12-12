@@ -28,10 +28,16 @@ public class seedProducts implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        Category espresso = upsertCategory("Espresso & Coffee", "Hot and iced Starbucks espresso classics");
-        Category frappuccino = upsertCategory("Frappuccino", "Blended Starbucks coffee and creme beverages");
-        Category tea = upsertCategory("Tea & Refreshers", "Matcha, chai, and Starbucks Refreshers");
-        Category bakery = upsertCategory("Bakery & Pastry", "Freshly baked croissants, muffins, and snacks");
+        seedForShop(1L);
+    }
+
+    @Transactional
+    public void seedForShop(Long shopId) {
+        if (shopId == null) return;
+        Category espresso = upsertCategory(shopId, "Espresso & Coffee", "Hot and iced Starbucks espresso classics");
+        Category frappuccino = upsertCategory(shopId, "Frappuccino", "Blended Starbucks coffee and creme beverages");
+        Category tea = upsertCategory(shopId, "Tea & Refreshers", "Matcha, chai, and Starbucks Refreshers");
+        Category bakery = upsertCategory(shopId, "Bakery & Pastry", "Freshly baked croissants, muffins, and snacks");
 
         List<SeedItem> items = List.of(
             new SeedItem("SBX-001", "885000100001", "Caffè Americano", "Rich espresso shots topped with hot water", espresso, "1.60", "3.75", 100, 10),
@@ -54,7 +60,7 @@ public class seedProducts implements CommandLineRunner {
 
         for (SeedItem item : items) {
             String imageUrl = uploadSeedImageToMinio(item.sku().toLowerCase() + ".jpg");
-            productRepository.findByShopIdAndSku(1L, item.sku())
+            productRepository.findByShopIdAndSku(shopId, item.sku())
                 .ifPresentOrElse(
                     existing -> {
                         if (existing.getImageUrl() == null || existing.getImageUrl().isBlank()
@@ -65,7 +71,7 @@ public class seedProducts implements CommandLineRunner {
                         }
                     },
                     () -> productRepository.save(Product.builder()
-                        .shopId(1L)
+                        .shopId(shopId)
                         .sku(item.sku())
                         .barcode(item.barcode())
                         .name(item.name())
@@ -100,10 +106,10 @@ public class seedProducts implements CommandLineRunner {
         }
     }
 
-    private Category upsertCategory(String name, String description) {
-        return categoryRepository.findByShopIdAndNameIgnoreCase(1L, name)
+    private Category upsertCategory(Long shopId, String name, String description) {
+        return categoryRepository.findByShopIdAndNameIgnoreCase(shopId, name)
             .orElseGet(() -> categoryRepository.save(Category.builder()
-                .shopId(1L)
+                .shopId(shopId)
                 .name(name)
                 .description(description)
                 .createdAt(LocalDateTime.now())
