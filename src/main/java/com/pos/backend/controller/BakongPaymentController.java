@@ -1,5 +1,6 @@
 package com.pos.backend.controller;
 
+import com.pos.backend.config.ShopContext;
 import com.pos.backend.entity.Order;
 import com.pos.backend.repository.OrderRepository;
 import com.pos.backend.service.BakongService;
@@ -55,8 +56,10 @@ public class BakongPaymentController {
 
     @PostMapping("/status/{orderId}")
     public ResponseEntity<Map<String, Object>> verifyOrderPayment(@PathVariable Long orderId) {
+        Long shopId = ShopContext.getShopId();
         Order order = orderRepository.findById(orderId)
-            .orElseThrow(() -> new IllegalArgumentException("Order not found: " + orderId));
+            .filter(o -> shopId.equals(o.getShopId()))
+            .orElseThrow(() -> new IllegalArgumentException("Order not found in this shop: " + orderId));
 
         if ("COMPLETED".equals(order.getStatus())) {
             return ResponseEntity.ok(Map.of(

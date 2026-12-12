@@ -46,54 +46,59 @@ public class MeakeaAuthFilter extends OncePerRequestFilter {
         boolean hasMeakeaHeaders =
             verifiedHeader != null || meakeaUserId != null || meakeaClientRole != null;
 
-        if (hasMeakeaHeaders) {
-            try {
-                boolean verified = "true".equalsIgnoreCase(verifiedHeader);
-                Employee user = meakeaAuthService.mapMeakeaUser(
-                    verified,
-                    meakeaUserId,
-                    meakeaEmail,
-                    meakeaUsername,
-                    meakeaClientRole
-                );
-                setAuthentication(user);
-            } catch (ResponseStatusException ex) {
-                writeError(response, ex.getStatusCode().value(),
-                    ex.getReason() != null ? ex.getReason() : "Blocked: Valid MEAKEA user required");
-                return;
-            }
-        } else {
-            String authHeader = request.getHeader("Authorization");
-            if (authHeader != null && authHeader.startsWith("Bearer ")) {
-                String token = authHeader.substring(7).trim();
+        try {
+            if (hasMeakeaHeaders) {
                 try {
-                    Claims claims = jwtService.parseToken(token);
-                    Long empId = Long.parseLong(claims.getSubject());
-                    Employee user = employeeRepository.findById(empId).orElse(null);
-                    if (user != null && Boolean.TRUE.equals(user.getActive())) {
-                        setAuthentication(user);
+                    boolean verified = "true".equalsIgnoreCase(verifiedHeader);
+                    Employee user = meakeaAuthService.mapMeakeaUser(
+                        verified,
+                        meakeaUserId,
+                        meakeaEmail,
+                        meakeaUsername,
+                        meakeaClientRole
+                    );
+                    setAuthentication(user);
+                } catch (ResponseStatusException ex) {
+                    writeError(response, ex.getStatusCode().value(),
+                        ex.getReason() != null ? ex.getReason() : "Blocked: Valid MEAKEA user required");
+                    return;
+                }
+            } else {
+                String authHeader = request.getHeader("Authorization");
+                if (authHeader != null && authHeader.startsWith("Bearer ")) {
+                    String token = authHeader.substring(7).trim();
+                    try {
+                        Claims claims = jwtService.parseToken(token);
+                        Long empId = Long.parseLong(claims.getSubject());
+                        Employee user = employeeRepository.findById(empId).orElse(null);
+                        if (user != null && Boolean.TRUE.equals(user.getActive())) {
+                            setAuthentication(user);
+                        }
+                    } catch (Exception ignored) {
+                        // Invalid/expired token leaves SecurityContext unauthenticated
                     }
-                } catch (Exception ignored) {
-                    // Invalid/expired token leaves SecurityContext unauthenticated
                 }
             }
-        }
 
-        String path = request.getRequestURI();
-        if (meakeaProperties.enforceAuth()
-            && path.startsWith("/api/")
-            && !path.startsWith("/api/auth/")
-            && !path.equals("/api/swagger.json")
-            && !path.startsWith("/api/swagger-ui")
-            && SecurityContextHolder.getContext().getAuthentication() == null) {
-            writeError(response, HttpServletResponse.SC_UNAUTHORIZED, "Authentication required");
-            return;
-        }
+            String path = request.getRequestURI();
+            if (meakeaProperties.enforceAuth()
+                && path.startsWith("/api/")
+                && !path.startsWith("/api/auth/")
+                && !path.equals("/api/swagger.json")
+                && !path.startsWith("/api/swagger-ui")
+                && SecurityContextHolder.getContext().getAuthentication() == null) {
+                writeError(response, HttpServletResponse.SC_UNAUTHORIZED, "Authentication required");
+                return;
+            }
 
-        filterChain.doFilter(request, response);
+            filterChain.doFilter(request, response);
+        } finally {
+            ShopContext.clear();
+        }
     }
 
     private void setAuthentication(Employee user) {
+        ShopContext.setShopId(user.getShopId());
         String normalizedRole = rbacService.normalizeRole(user.getRole());
         var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + normalizedRole));
         var auth = new UsernamePasswordAuthenticationToken(user, null, authorities);

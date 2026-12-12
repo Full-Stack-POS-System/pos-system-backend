@@ -1,6 +1,7 @@
 package com.pos.backend.controller;
 
 import com.fasterxml.jackson.annotation.JsonAlias;
+import com.pos.backend.config.ShopContext;
 import com.pos.backend.entity.InventoryMovement;
 import com.pos.backend.entity.Product;
 import com.pos.backend.repository.InventoryMovementRepository;
@@ -9,7 +10,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -25,9 +25,10 @@ public class InventoryController {
     @GetMapping({"/inventory/movements", "/stock-movements"})
     @Transactional(readOnly = true)
     public List<Map<String, Object>> getMovements(@RequestParam(required = false) Long productId) {
+        Long shopId = ShopContext.getShopId();
         List<InventoryMovement> movements = productId != null
-            ? movementRepository.findByProductIdOrderByCreatedAtDesc(productId)
-            : movementRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"));
+            ? movementRepository.findByShopIdAndProductIdOrderByCreatedAtDesc(shopId, productId)
+            : movementRepository.findByShopIdOrderByCreatedAtDesc(shopId);
 
         return movements.stream()
             .map(m -> {
@@ -57,8 +58,10 @@ public class InventoryController {
     @PostMapping({"/inventory/adjust", "/stock-movements"})
     @Transactional
     public ResponseEntity<Product> adjustStock(@RequestBody StockAdjustRequest req) {
+        Long shopId = ShopContext.getShopId();
         Product product = productRepository.findById(req.productId())
-            .orElseThrow(() -> new IllegalArgumentException("Product not found: " + req.productId()));
+            .filter(p -> shopId.equals(p.getShopId()))
+            .orElseThrow(() -> new IllegalArgumentException("Product not found in this shop: " + req.productId()));
 
         int oldStock = product.getStockQuantity() != null ? product.getStockQuantity() : 0;
         int inputVal = req.quantityChange() != null ? req.quantityChange() : 0;
@@ -81,6 +84,7 @@ public class InventoryController {
         Product saved = productRepository.save(product);
 
         movementRepository.save(InventoryMovement.builder()
+            .shopId(shopId)
             .product(saved)
             .movementType(type)
             .quantityChange(change)

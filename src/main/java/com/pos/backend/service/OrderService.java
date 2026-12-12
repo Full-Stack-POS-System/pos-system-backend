@@ -1,5 +1,6 @@
 package com.pos.backend.service;
 
+import com.pos.backend.config.ShopContext;
 import com.pos.backend.dto.CheckoutRequest;
 import com.pos.backend.dto.CheckoutResponse;
 import com.pos.backend.dto.OrderResponse;
@@ -33,6 +34,7 @@ public class OrderService {
 
     @Transactional
     public CheckoutResponse createOrder(CheckoutRequest req) {
+        Long shopId = ShopContext.getShopId();
         Customer customer = req.customerId() != null
             ? customerRepository.findById(req.customerId()).orElse(null)
             : null;
@@ -42,6 +44,7 @@ public class OrderService {
             + "-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
 
         Order order = Order.builder()
+            .shopId(shopId)
             .orderNumber(orderNumber)
             .customer(customer)
             .cashier(cashier)
@@ -54,7 +57,8 @@ public class OrderService {
 
         for (CheckoutRequest.CheckoutItemRequest itemReq : req.items()) {
             Product product = productRepository.findById(itemReq.productId())
-                .orElseThrow(() -> new IllegalArgumentException("Product not found: " + itemReq.productId()));
+                .filter(p -> shopId.equals(p.getShopId()))
+                .orElseThrow(() -> new IllegalArgumentException("Product not found in this shop: " + itemReq.productId()));
 
             if (product.getStockQuantity() < itemReq.quantity()) {
                 throw new IllegalStateException("Insufficient stock for product: " + product.getName());
@@ -127,6 +131,7 @@ public class OrderService {
             productRepository.save(product);
 
             movementRepository.save(InventoryMovement.builder()
+                .shopId(order.getShopId())
                 .product(product)
                 .movementType("STOCK_OUT")
                 .quantityChange(-item.getQuantity())
@@ -157,7 +162,7 @@ public class OrderService {
 
     @Transactional(readOnly = true)
     public List<OrderResponse> findAllOrders() {
-        return orderRepository.findAllByOrderByCreatedAtDesc()
+        return orderRepository.findAllByShopIdOrderByCreatedAtDesc(ShopContext.getShopId())
             .stream()
             .map(this::toOrderResponse)
             .toList();
@@ -165,7 +170,7 @@ public class OrderService {
 
     @Transactional(readOnly = true)
     public Optional<OrderResponse> findOrderById(Long id) {
-        return orderRepository.findWithItemsById(id)
+        return orderRepository.findWithItemsByIdAndShopId(id, ShopContext.getShopId())
             .map(this::toOrderResponse);
     }
 
@@ -175,7 +180,7 @@ public class OrderService {
             return Optional.empty();
         }
         String normalized = targetStatus.trim().toUpperCase();
-        return orderRepository.findWithItemsById(id).map(order -> {
+        return orderRepository.findWithItemsByIdAndShopId(id, ShopContext.getShopId()).map(order -> {
             order.setStatus(normalized);
             if ("REFUNDED".equals(normalized)) {
                 order.setPaymentStatus("REFUNDED");

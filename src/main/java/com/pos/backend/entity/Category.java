@@ -12,7 +12,11 @@ public class Category {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true)
+    @Column(name = "shop_id", nullable = false)
+    @Builder.Default
+    private Long shopId = 1L;
+
+    @Column(nullable = false)
     private String name;
 
     private String description;

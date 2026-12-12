@@ -10,7 +10,10 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     Optional<Order> findByOrderNumber(String orderNumber);
 
     @EntityGraph(attributePaths = {"items", "items.product", "cashier"})
-    List<Order> findAllByOrderByCreatedAtDesc();
+    List<Order> findAllByShopIdOrderByCreatedAtDesc(Long shopId);
+
+    @EntityGraph(attributePaths = {"items", "items.product", "cashier"})
+    Optional<Order> findWithItemsByIdAndShopId(Long id, Long shopId);
 
     @EntityGraph(attributePaths = {"items", "items.product", "cashier"})
     Optional<Order> findWithItemsById(Long id);

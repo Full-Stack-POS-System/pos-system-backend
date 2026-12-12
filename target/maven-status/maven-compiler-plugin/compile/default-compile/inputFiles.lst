@@ -5,6 +5,7 @@
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/config/OpenApiConfig.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/config/PasswordConfig.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/config/SecurityConfig.java
+/home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/config/ShopContext.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/config/products/seedProducts.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/config/system_users/seedUsers.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/controller/AuthController.java
@@ -26,6 +27,7 @@
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/entity/Order.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/entity/OrderItem.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/entity/Product.java
+/home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/entity/Shop.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/i18n/I18nController.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/i18n/I18nService.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/repository/CategoryRepository.java
@@ -34,6 +36,7 @@
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/repository/InventoryMovementRepository.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/repository/OrderRepository.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/repository/ProductRepository.java
+/home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/repository/ShopRepository.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/service/BakongService.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/service/JwtService.java
 /home/puthvattana-ngeen/Downloads/ITE/Vattana/theng-pos/pos-system-backend/src/main/java/com/pos/backend/service/MeakeaAuthService.java

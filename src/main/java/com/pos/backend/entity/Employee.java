@@ -29,6 +29,10 @@ public class Employee {
     @Column(name = "meakea_user_id", unique = true)
     private String meakeaUserId;
 
+    @Column(name = "shop_id", nullable = false)
+    @Builder.Default
+    private Long shopId = 1L;
+
     @JsonIgnore
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;

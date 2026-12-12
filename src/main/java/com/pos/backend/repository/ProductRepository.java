@@ -5,12 +5,17 @@ import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface ProductRepository extends JpaRepository<Product, Long> {
     Optional<Product> findBySku(String sku);
+    Optional<Product> findByShopIdAndSku(Long shopId, String sku);
     Optional<Product> findByBarcode(String barcode);
-    List<Product> findByNameContainingIgnoreCaseOrBarcodeContainingIgnoreCase(String name, String barcode);
+    List<Product> findByShopId(Long shopId);
 
-    @Query("SELECT p FROM Product p WHERE p.stockQuantity <= p.minStockLevel AND p.active = true")
-    List<Product> findLowStockProducts();
+    @Query("SELECT p FROM Product p WHERE p.shopId = :shopId AND (LOWER(p.name) LIKE LOWER(CONCAT('%', :q, '%')) OR LOWER(COALESCE(p.barcode, '')) LIKE LOWER(CONCAT('%', :q, '%')))")
+    List<Product> searchByShopId(@Param("shopId") Long shopId, @Param("q") String q);
+
+    @Query("SELECT p FROM Product p WHERE p.shopId = :shopId AND p.stockQuantity <= p.minStockLevel AND p.active = true")
+    List<Product> findLowStockProductsByShopId(@Param("shopId") Long shopId);
 }

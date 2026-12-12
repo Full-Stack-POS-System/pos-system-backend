@@ -2,7 +2,9 @@ package com.pos.backend.service;
 
 import com.pos.backend.config.MeakeaProperties;
 import com.pos.backend.entity.Employee;
+import com.pos.backend.entity.Shop;
 import com.pos.backend.repository.EmployeeRepository;
+import com.pos.backend.repository.ShopRepository;
 import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.Optional;
@@ -21,6 +23,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class MeakeaAuthService {
 
     private final EmployeeRepository employeeRepository;
+    private final ShopRepository shopRepository;
     private final PasswordEncoder passwordEncoder;
     private final MeakeaProperties meakeaProperties;
     private final RestTemplate restTemplate = new RestTemplate();
@@ -70,8 +73,17 @@ public class MeakeaAuthService {
             ? username.trim()
             : resolvedEmail;
 
+        // Create an isolated Shop owned by this Meakea Client (never shared with other Meakea clients)
+        Shop shop = shopRepository.findByOwnerMeakeaUserId(meakeaUserId)
+            .orElseGet(() -> shopRepository.save(Shop.builder()
+                .name(resolvedName + "'s Shop")
+                .ownerMeakeaUserId(meakeaUserId)
+                .createdAt(LocalDateTime.now())
+                .build()));
+
         Employee created = Employee.builder()
             .meakeaUserId(meakeaUserId)
+            .shopId(shop.getId())
             .email(resolvedEmail)
             .fullName(resolvedName)
             .passwordHash(passwordEncoder.encode(UUID.randomUUID().toString()))

@@ -39,6 +39,7 @@ public class JwtService {
             .claim("email", employee.getEmail())
             .claim("name", employee.getFullName())
             .claim("role", employee.getRole())
+            .claim("shopId", employee.getShopId())
             .claim("meakeaUserId", employee.getMeakeaUserId())
             .issuedAt(Date.from(now))
             .expiration(Date.from(now.plus(24, ChronoUnit.HOURS)))

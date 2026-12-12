@@ -5,5 +5,6 @@ import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface InventoryMovementRepository extends JpaRepository<InventoryMovement, Long> {
-    List<InventoryMovement> findByProductIdOrderByCreatedAtDesc(Long productId);
+    List<InventoryMovement> findByShopIdOrderByCreatedAtDesc(Long shopId);
+    List<InventoryMovement> findByShopIdAndProductIdOrderByCreatedAtDesc(Long shopId, Long productId);
 }

@@ -47,8 +47,9 @@ public class seedProducts implements CommandLineRunner {
         );
 
         for (SeedItem item : items) {
-            productRepository.findBySku(item.sku()).orElseGet(() ->
+            productRepository.findByShopIdAndSku(1L, item.sku()).orElseGet(() ->
                 productRepository.save(Product.builder()
+                    .shopId(1L)
                     .sku(item.sku())
                     .barcode(item.barcode())
                     .name(item.name())
@@ -67,8 +68,9 @@ public class seedProducts implements CommandLineRunner {
     }
 
     private Category upsertCategory(String name, String description) {
-        return categoryRepository.findByNameIgnoreCase(name)
+        return categoryRepository.findByShopIdAndNameIgnoreCase(1L, name)
             .orElseGet(() -> categoryRepository.save(Category.builder()
+                .shopId(1L)
                 .name(name)
                 .description(description)
                 .createdAt(LocalDateTime.now())

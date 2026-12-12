@@ -15,7 +15,11 @@ public class Order {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "order_number", nullable = false, unique = true)
+    @Column(name = "shop_id", nullable = false)
+    @Builder.Default
+    private Long shopId = 1L;
+
+    @Column(name = "order_number", nullable = false)
     private String orderNumber;
 
     @ManyToOne(fetch = FetchType.LAZY)

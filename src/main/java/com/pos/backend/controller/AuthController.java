@@ -131,6 +131,7 @@ public class AuthController {
         dto.put("email", user.getEmail());
         dto.put("phone", user.getPhone());
         dto.put("role", rbacService.normalizeRole(user.getRole()));
+        dto.put("shopId", user.getShopId());
         dto.put("meakeaUserId", user.getMeakeaUserId());
         dto.put("active", user.getActive());
         return dto;

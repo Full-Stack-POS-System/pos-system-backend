@@ -1,5 +1,6 @@
 package com.pos.backend.controller;
 
+import com.pos.backend.config.ShopContext;
 import com.pos.backend.entity.Employee;
 import com.pos.backend.repository.EmployeeRepository;
 import com.pos.backend.service.RbacService;
@@ -7,7 +8,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -25,7 +25,7 @@ public class StaffController {
 
     @GetMapping({"/staff", "/employees"})
     public List<Employee> getAll() {
-        return employeeRepository.findAll(Sort.by(Sort.Direction.ASC, "id"));
+        return employeeRepository.findByShopIdOrderByIdAsc(ShopContext.getShopId());
     }
 
     @PostMapping({"/staff", "/employees"})
@@ -51,6 +51,7 @@ public class StaffController {
         Boolean active = body.get("active") instanceof Boolean b ? b : Boolean.TRUE;
 
         Employee employee = Employee.builder()
+            .shopId(ShopContext.getShopId())
             .fullName(name)
             .email(email)
             .phone(str(body.get("phone")))
@@ -66,7 +67,9 @@ public class StaffController {
 
     @RequestMapping(value = {"/staff/{id}", "/employees/{id}"}, method = {RequestMethod.PUT, RequestMethod.PATCH})
     public ResponseEntity<Employee> update(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        Long shopId = ShopContext.getShopId();
         return employeeRepository.findById(id)
+            .filter(existing -> shopId.equals(existing.getShopId()))
             .map(existing -> {
                 String name = firstNonBlank(str(body.get("name")), str(body.get("fullName")));
                 if (name != null) {
@@ -97,8 +100,14 @@ public class StaffController {
 
     @DeleteMapping({"/staff/{id}", "/employees/{id}"})
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        employeeRepository.deleteById(id);
-        return ResponseEntity.noContent().build();
+        Long shopId = ShopContext.getShopId();
+        return employeeRepository.findById(id)
+            .filter(existing -> shopId.equals(existing.getShopId()))
+            .map(existing -> {
+                employeeRepository.delete(existing);
+                return ResponseEntity.noContent().<Void>build();
+            })
+            .orElse(ResponseEntity.notFound().build());
     }
 
     private String str(Object val) {

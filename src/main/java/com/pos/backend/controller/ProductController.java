@@ -1,5 +1,6 @@
 package com.pos.backend.controller;
 
+import com.pos.backend.config.ShopContext;
 import com.pos.backend.entity.Product;
 import com.pos.backend.repository.CategoryRepository;
 import com.pos.backend.repository.ProductRepository;
@@ -20,21 +21,26 @@ public class ProductController {
 
     @GetMapping
     public List<Product> getAll(@RequestParam(required = false) String q) {
+        Long shopId = ShopContext.getShopId();
         if (q != null && !q.isBlank()) {
-            return productRepository.findByNameContainingIgnoreCaseOrBarcodeContainingIgnoreCase(q, q);
+            return productRepository.searchByShopId(shopId, q.trim());
         }
-        return productRepository.findAll();
+        return productRepository.findByShopId(shopId);
     }
 
     @GetMapping("/low-stock")
     public List<Product> getLowStock() {
-        return productRepository.findLowStockProducts();
+        return productRepository.findLowStockProductsByShopId(ShopContext.getShopId());
     }
 
     @PostMapping
     public Product create(@RequestBody Product product) {
+        Long shopId = ShopContext.getShopId();
+        product.setShopId(shopId);
         if (product.getCategory() != null && product.getCategory().getId() != null) {
-            categoryRepository.findById(product.getCategory().getId()).ifPresent(product::setCategory);
+            categoryRepository.findById(product.getCategory().getId())
+                .filter(c -> shopId.equals(c.getShopId()))
+                .ifPresent(product::setCategory);
         }
         if (product.getSku() == null || product.getSku().isBlank()) {
             product.setSku("SKU-" + System.currentTimeMillis());
@@ -56,7 +62,9 @@ public class ProductController {
 
     @RequestMapping(value = "/{id}", method = {RequestMethod.PUT, RequestMethod.PATCH})
     public ResponseEntity<Product> update(@PathVariable Long id, @RequestBody Product updated) {
+        Long shopId = ShopContext.getShopId();
         return productRepository.findById(id)
+            .filter(existing -> shopId.equals(existing.getShopId()))
             .map(existing -> {
                 if (updated.getSku() != null && !updated.getSku().isBlank()) {
                     existing.setSku(updated.getSku());
@@ -74,7 +82,9 @@ public class ProductController {
                     existing.setImageUrl(updated.getImageUrl());
                 }
                 if (updated.getCategory() != null && updated.getCategory().getId() != null) {
-                    categoryRepository.findById(updated.getCategory().getId()).ifPresent(existing::setCategory);
+                    categoryRepository.findById(updated.getCategory().getId())
+                        .filter(c -> shopId.equals(c.getShopId()))
+                        .ifPresent(existing::setCategory);
                 }
                 if (updated.getPurchasePrice() != null) {
                     existing.setPurchasePrice(updated.getPurchasePrice());
@@ -99,7 +109,13 @@ public class ProductController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        productRepository.deleteById(id);
-        return ResponseEntity.noContent().build();
+        Long shopId = ShopContext.getShopId();
+        return productRepository.findById(id)
+            .filter(existing -> shopId.equals(existing.getShopId()))
+            .map(existing -> {
+                productRepository.delete(existing);
+                return ResponseEntity.noContent().<Void>build();
+            })
+            .orElse(ResponseEntity.notFound().build());
     }
 }
